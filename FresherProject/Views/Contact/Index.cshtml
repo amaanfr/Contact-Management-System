@@ -1,0 +1,318 @@
+﻿
+
+
+@model List<FresherProject.Models.Contact>
+
+@{
+    ViewBag.Title = "Contacts";
+}
+
+<h2>Add Contact</h2>
+
+
+<form id="addContactForm">
+
+    @Html.TextBox("FullName", null, new
+    {
+        @class = "form-control",
+        id = "FullName",
+        placeholder = "Enter full name",
+        required = "required"
+    })
+
+    <br />
+
+    @Html.TextBox("PhoneNumber", null, new
+    {
+        @class = "form-control",
+        id = "PhoneNumber",
+        placeholder = "Enter phone number",
+        type = "tel",
+        required = "required"
+    })
+
+    <br />
+
+    @Html.TextBox("Email", null, new
+    {
+        @class = "form-control",
+        id = "Email",
+        placeholder = "Enter email",
+        type = "email",
+        required = "required"
+    })
+
+    <br />
+
+    @Html.TextBox("Category", null, new
+    {
+        @class = "form-control",
+        id = "Category",
+        placeholder = "Personal or Work",
+        required = "required"
+    })
+
+    <br />
+
+    <button type="submit" class="btn btn-primary">
+        Save Contact
+    </button>
+
+</form>
+
+
+<h2>Search Contacts</h2>
+
+<form id="searchContactForm">
+
+    @Html.TextBox("fullName", null, new { @class = "form-control", id = "searchName", placeholder = "Search by name" })
+
+    @Html.TextBox("phoneNumber", null, new { @class = "form-control", id = "searchPhone", placeholder = "Search by phone number" })
+
+    @Html.TextBox("email", null, new { @class = "form-control", id = "searchEmail", placeholder = "Search by email" })
+
+    @Html.TextBox("category", null, new { @class = "form-control", id = "searchCategory", placeholder = "Search by category" })
+    <button type="submit" class="btn btn-primary">
+        Search
+    </button>
+
+    <button type="button" class="btn btn-secondary"
+            onclick="location.reload()">
+        Clear Search
+    </button>
+</form>
+<hr />
+
+
+<h2>Contact List</h2>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Phone Number</th>
+            <th>Category</th>
+            <th>Created Date</th>
+            <th>Account Age (Days)</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="contactsTableBody">
+    </tbody>
+
+</table>
+@section scripts {
+    <script>
+
+                // Run when the page loads
+                $(document).ready(function ()
+                {
+
+                    loadContacts();
+                    var isUpdating = false;
+                    // ADD CONTACT
+
+                    $("#addContactForm").submit(function (e) {
+
+                        e.preventDefault();
+
+                        var contact = {
+                            Id: $("#FullName").data("id"),
+                            FullName: $("#FullName").val(),
+                            PhoneNumber: $("#PhoneNumber").val(),
+                            Email: $("#Email").val(),
+                            Category: $("#Category").val()
+                        };
+
+                        var url = '/api/ContactsApi';
+                        var method = 'POST';
+
+                        if ($("#addContactForm").data("isUpdating") === true) {
+                            url += '/' + contact.Id;
+                            method = 'PUT';
+                        }
+
+
+                        $.ajax({
+                            url: url,
+                            type: method,
+                            contentType: 'application/json',
+                            data: JSON.stringify(contact),
+
+                            success: function () {
+
+                                alert(isUpdating ? "Contact updated successfully!" : "Contact added successfully!");
+
+                                $("#addContactForm")[0].reset();
+                                $("#FullName").removeData("id");
+
+                                $("#addContactForm").data("isUpdating", false);
+
+                                loadContacts();
+                            },
+
+                            error: function (xhr) {
+
+                                var response = xhr.responseJSON;
+
+                                if (response && response.ModelState) {
+
+                                    var errors = [];
+
+                                    $.each(response.ModelState, function (key, value) {
+                                        errors = errors.concat(value);
+                                    });
+
+                                    alert(errors.join("\n"));
+                                }
+                                else if (response && response.Message) {
+                                    alert(response.Message);
+                                }
+                                else {
+                                    alert("Something went wrong. Please try again.");
+                                }
+                            
+                            }
+                        });
+
+                    });
+
+
+
+                    // SEARCH CONTACTS
+                    $("#searchContactForm").submit(function (e) {
+
+                        e.preventDefault();
+
+                        var name = $("#searchName").val().toLowerCase();
+                        var phone = $("#searchPhone").val().toLowerCase();
+                        var email = $("#searchEmail").val().toLowerCase();
+                        var category = $("#searchCategory").val().toLowerCase();
+
+                        $("#contactsTableBody tr").filter(function () {
+
+                            $(this).toggle(
+                                $(this).text().toLowerCase().includes(name) &&
+                                $(this).text().toLowerCase().includes(phone) &&
+                                $(this).text().toLowerCase().includes(email) &&
+                                $(this).text().toLowerCase().includes(category)
+                            );
+
+                        });
+
+                    });
+
+                });
+
+
+                // LOAD CONTACTS FROM API
+
+function loadContacts() {
+
+            $.ajax({
+                url: '/api/ContactsApi',
+                type: 'GET',
+
+                success: function (contacts) {
+
+                    var rows = '';
+
+                    $.each(contacts, function (index, contact) {
+
+                        rows += `
+                            <tr>
+                                <td>${contact.Id}</td>
+                                <td>${contact.FullName}</td>
+                                <td>${contact.Email}</td>
+                                <td>${contact.PhoneNumber}</td>
+                                <td>${contact.Category}</td>
+                                <td>${contact.CreatedDate}</td>
+                                <td>${contact.AccountAgeDays}</td>
+                                <td>
+                                <button class="btn btn-warning updateContact" data-id="${contact.Id}">
+                                 Update
+                                </button>
+
+                                <button class="btn btn-danger deleteContact" data-id="${contact.Id}">
+                                 Delete
+                                </button>
+                                </td>
+                            </tr>
+                        `;
+
+                    });
+
+                    $("#contactsTableBody").html(rows);
+
+                },
+
+                error: function () {
+                    alert("Could not load contacts.");
+                }
+            });
+
+}
+
+// DELETE CONTACT
+$(document).on("click", ".deleteContact", function () {
+
+            var id = $(this).data("id");
+
+            if (confirm("Are you sure you want to delete this contact?")) {
+
+                $.ajax({
+                    url: '/api/ContactsApi/' + id,
+                    type: 'DELETE',
+
+                    success: function () {
+                        alert("Contact deleted successfully!");
+                        loadContacts();
+                    },
+
+                    error: function () {
+                        alert("Could not delete contact.");
+                    }
+                });
+
+            }
+
+});
+
+// UPDATE CONTACT
+$(document).on("click", ".updateContact", function () {
+
+            var id = $(this).data("id");
+
+            $.ajax({
+                url: '/api/ContactsApi/' + id,
+                type: 'GET',
+
+                success: function (contact) {
+
+                    $("#FullName").val(contact.FullName);
+                    $("#PhoneNumber").val(contact.PhoneNumber);
+                    $("#Email").val(contact.Email);
+                    $("#Category").val(contact.Category);
+
+                    $("#FullName").data("id", contact.Id);
+
+                    $("#addContactForm").data("isUpdating", true);
+
+                    $("html, body").animate({
+                        scrollTop: $("#addContactForm").offset().top
+                    }, 500);
+
+                },
+
+                error: function () {
+                    alert("Could not get contact details.");
+                }
+            });
+
+});
+
+
+    </script>
+}

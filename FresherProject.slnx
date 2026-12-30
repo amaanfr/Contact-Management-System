@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ApiTester/ApiTester.csproj" Id="72cd994c-d8f6-4ea5-b005-5c8eed460303" />
+  <Project Path="FresherProject/FresherProject.csproj" Id="eef2da60-35ad-42f3-b837-dd74326e5658" />
+</Solution>
